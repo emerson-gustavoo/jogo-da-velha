@@ -1,0 +1,167 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+<style>
+body {
+  font-family: Arial;
+  text-align: center;
+}
+.board {
+  display: grid;
+  grid-template-columns: repeat(3, 80px);
+  gap: 5px;
+  justify-content: center;
+  margin-top: 20px;
+}
+.cell {
+  width: 80px;
+  height: 80px;
+  font-size: 40px;
+  cursor: pointer;
+}
+</style>
+</head>
+<body>
+
+<h2>Jogo da Velha (Minimax)</h2>
+<p>Você é O | IA é X</p>
+
+<div class="board" id="board"></div>
+<p id="status">Sua vez</p>
+<button onclick="resetGame()">Reiniciar</button>
+
+<script>
+const HUMAN = "O";
+const AI = "X";
+
+let board = Array.from({length: 9}, (_, i) => i);
+let gameOver = false;
+
+const winCombos = [
+  [0,1,2],[3,4,5],[6,7,8],
+  [0,3,6],[1,4,7],[2,5,8],
+  [0,4,8],[2,4,6]
+];
+
+function render() {
+  const boardDiv = document.getElementById("board");
+  boardDiv.innerHTML = "";
+  board.forEach((cell, i) => {
+    const btn = document.createElement("button");
+    btn.className = "cell";
+    btn.innerText = (cell === HUMAN || cell === AI) ? cell : "";
+    btn.onclick = () => humanMove(i);
+    boardDiv.appendChild(btn);
+  });
+}
+
+function checkWinner(bd) {
+  for (let [a,b,c] of winCombos) {
+    if (bd[a] === bd[b] && bd[b] === bd[c]) {
+      return bd[a];
+    }
+  }
+  return null;
+}
+
+function emptyCells(bd) {
+  return bd.filter(c => c !== HUMAN && c !== AI);
+}
+
+function minimax(newBoard, player) {
+  const availSpots = emptyCells(newBoard);
+
+  const winner = checkWinner(newBoard);
+  if (winner === HUMAN) return {score: -10};
+  if (winner === AI) return {score: 10};
+  if (availSpots.length === 0) return {score: 0};
+
+  let moves = [];
+
+  for (let i = 0; i < availSpots.length; i++) {
+    let move = {};
+    move.index = newBoard[availSpots[i]];
+
+    newBoard[availSpots[i]] = player;
+
+    if (player === AI) {
+      let result = minimax(newBoard, HUMAN);
+      move.score = result.score;
+    } else {
+      let result = minimax(newBoard, AI);
+      move.score = result.score;
+    }
+
+    newBoard[availSpots[i]] = move.index;
+    moves.push(move);
+  }
+
+  let bestMove;
+  if (player === AI) {
+    let bestScore = -10000;
+    for (let i = 0; i < moves.length; i++) {
+      if (moves[i].score > bestScore) {
+        bestScore = moves[i].score;
+        bestMove = i;
+      }
+    }
+  } else {
+    let bestScore = 10000;
+    for (let i = 0; i < moves.length; i++) {
+      if (moves[i].score < bestScore) {
+        bestScore = moves[i].score;
+        bestMove = i;
+      }
+    }
+  }
+
+  return moves[bestMove];
+}
+
+function humanMove(index) {
+  if (gameOver) return;
+  if (board[index] === HUMAN || board[index] === AI) return;
+
+  board[index] = HUMAN;
+
+  if (endGame()) return;
+
+  let bestSpot = minimax(board, AI).index;
+  board[bestSpot] = AI;
+
+  endGame();
+  render();
+}
+
+function endGame() {
+  const winner = checkWinner(board);
+  if (winner) {
+    document.getElementById("status").innerText =
+      winner === HUMAN ? "Você ganhou!" : "A IA ganhou!";
+    gameOver = true;
+    render();
+    return true;
+  }
+
+  if (emptyCells(board).length === 0) {
+    document.getElementById("status").innerText = "Empate!";
+    gameOver = true;
+    return true;
+  }
+
+  return false;
+}
+
+function resetGame() {
+  board = Array.from({length: 9}, (_, i) => i);
+  gameOver = false;
+  document.getElementById("status").innerText = "Sua vez";
+  render();
+}
+
+render();
+</script>
+
+</body>
+</html>
